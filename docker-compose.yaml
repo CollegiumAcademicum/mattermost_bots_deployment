@@ -9,6 +9,14 @@ services:
     networks:
       - internal
     restart: unless-stopped
+    # The API shares the bot's event loop, so any HTTP answer (401 without the
+    # secret is fine) means the bot is responsive; only a dead socket fails.
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request as u, urllib.error as e\ntry: u.urlopen('http://127.0.0.1:8000/api/channels', timeout=5)\nexcept e.HTTPError: pass"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
 
   webui:
     image: ghcr.io/collegiumacademicum/mattermost-webui:latest
@@ -24,6 +32,14 @@ services:
       - ./data/webui:/app/data:z
       - ./data/certs:/app/certs:ro,z
     restart: unless-stopped
+    # Host must be in ALLOWED_HOSTS; the forwarded proto keeps
+    # SECURE_SSL_REDIRECT from redirecting the check to the public site.
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import os, urllib.request as u; h = os.environ.get('ALLOWED_HOSTS', 'localhost').split(',')[0]; u.urlopen(u.Request('http://127.0.0.1:8080/health/', headers={'Host': h, 'X-Forwarded-Proto': 'https'}), timeout=5)"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 90s   # migrate + collectstatic run before gunicorn binds
 
 networks:
   internal:

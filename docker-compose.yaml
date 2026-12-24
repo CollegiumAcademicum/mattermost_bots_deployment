@@ -1,8 +1,6 @@
 services:
   postbot:
     image: ghcr.io/collegiumacademicum/mattermost-postbot:latest
-    labels:
-      io.containers.autoupdate: registry
     volumes:
       - ./.env:/app/.env:ro,z
       - ./data/postbot:/app/data:z
@@ -20,8 +18,6 @@ services:
 
   webui:
     image: ghcr.io/collegiumacademicum/mattermost-webui:latest
-    labels:
-      io.containers.autoupdate: registry
     env_file: .env
     networks:
       - internal
